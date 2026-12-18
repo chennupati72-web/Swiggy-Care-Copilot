@@ -11,7 +11,7 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
         out["refund_requested"] = df["refund_requested"]
 
     # Date-time features
-    dt = pd.to_datetime(df["order_date"], format="%d-%m-%Y")
+    dt = pd.to_datetime(df["order_date"], format="mixed", dayfirst=True)
     out["order_month"] = dt.dt.month
     out["order_dayofweek"] = dt.dt.dayofweek
     out["is_weekend"] = (out["order_dayofweek"] >= 5).astype(int)
