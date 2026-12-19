@@ -1,10 +1,16 @@
-=== CHUNKING STRATEGY COMPARISON ===
+# Care Policy RAG Evaluation Report
+
+## 1. Chunking Strategy Comparison
+
 | Strategy | Num Chunks | Hit@1 (12 Qs) | Hit@3 (12 Qs) |
 | :--- | :--- | :--- | :--- |
 | Section Chunker (`P01`..`P12`) | 12 | 100.00% (12/12) | 100.00% (12/12) |
 | Fixed-Size Chunker (200 chars) | 15 | 66.67% (8/12) | 83.33% (10/12) |
 
-=== IN-SCOPE RAG EVALUATION (MIN_SCORE = 0.35) ===
+**Analysis:** Section-based chunking preserves complete policy boundaries (`P01`–`P12`) and achieves superior Hit@1 accuracy compared to arbitrary 200-character splitting, which fragments rules and separates policy numbers from their conditions.
+
+## 2. In-Scope Grounded Retrieval Evaluation (`MIN_SCORE = 0.35`)
+
 | Expected | Top-1 ID | Top-1 Score | Top-3 IDs | Hit@1 | Grounded Answer |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | P01 | P01 | 0.5793 | P01, P05, P02 | True | When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request. [P01] |
@@ -20,12 +26,15 @@
 | P11 | P11 | 0.6720 | P11, P12, P08 | True | Gold members get free delivery on orders above 199 INR and priority handling of care tickets. Membership is granted to customers with 12 or more orders in the last 90 days. [P11] |
 | P12 | P12 | 0.6499 | P12, P03, P11 | True | A ticket that stays unresolved for 48 hours is escalated to a senior care executive, who must respond within 24 hours. Orders flagged as high refund risk are reviewed by a human before any automatic rejection. [P12] |
 
-=== OUT-OF-SCOPE ABSTENTION EVALUATION ===
+## 3. Out-of-Scope Abstention Evaluation
+
 | Query | Top-1 ID | Top-1 Score | Grounded Answer |
 | :--- | :--- | :--- | :--- |
 | Do you deliver groceries or medicines in tier-3 towns? | P04 | 0.3438 | No policy found for this question. |
 | How can a restaurant partner register on the merchant portal? | P07 | 0.2802 | No policy found for this question. |
 | What is the delivery partner's per-kilometer payout rate during rain? | P06 | 0.3725 | Cash on Delivery is available only for orders up to 2000 INR. Orders above 2000 INR must be paid online. Customers with repeated refused deliveries may lose the cash option. [P06] |
 
-Min In-Scope Top-1 Score:  0.5552
-Max Out-of-Scope Top-1 Score: 0.3725
+## 4. Similarity Threshold Calibration
+- **Minimum In-Scope Top-1 Cosine Score:** `0.5552`
+- **Maximum Out-of-Scope Top-1 Cosine Score:** `0.3725`
+- **Chosen Abstention Threshold (`MIN_SCORE`):** `0.35`
