@@ -58,3 +58,8 @@ def answer_with_rag(query: str, k: int = 3, min_score: float = MIN_SCORE, histor
         "retrieved_ids": [h["chunk_id"] for h in hits],
         "answer": mock_llm(prompt),
     }
+
+if __name__ == "__main__":
+    print(answer_with_rag("How long do UPI refunds take?"))
+    print(answer_with_rag("What is the capital of Australia?"))
+
