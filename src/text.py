@@ -2,10 +2,34 @@ import re
 import math
 import joblib
 import numpy as np
+import torch
+import torch.nn as nn
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 from nltk.stem import PorterStemmer
 
 stemmer = PorterStemmer()
+
+CATEGORIES = [
+    "app_or_account",
+    "food_quality",
+    "late_delivery",
+    "payment_failure",
+    "refund_status",
+    "wrong_or_missing_item",
+]
+
+class TicketMLP(nn.Module):
+    def __init__(self, input_dim: int = 384, hidden_dim: int = 128, num_classes: int = 6):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(input_dim, hidden_dim),
+            nn.ReLU(),
+            nn.Dropout(0.2),
+            nn.Linear(hidden_dim, num_classes),
+        )
+
+    def forward(self, x):
+        return self.net(x)
 
 def clean_text(s: str) -> str:
     s = s.lower()
@@ -37,3 +61,4 @@ def classify_ticket(text: str, model_path: str = "models/ticket_tfidf_v1.pkl") -
     probs = pipe.predict_proba([cleaned])[0]
     idx = int(np.argmax(probs))
     return str(pipe.classes_[idx]), float(probs[idx])
+

@@ -32,3 +32,25 @@ def clean_orders(df: pd.DataFrame) -> pd.DataFrame:
     df["is_high_value_order"] = (df["order_value_inr"] > upper_fence) | (df["order_value_inr"] < lower_fence)
 
     return df.reset_index(drop=True)
+if __name__ == "__main__":
+    import os
+    from src.features import build_features
+
+    os.makedirs("data/processed", exist_ok=True)
+    raw_df = read_orders()
+    audit = audit_orders(raw_df)
+
+    print("=== DATA AUDIT ===")
+    print("Shape:", audit["shape"])
+    print("Duplicates:", audit["duplicates"])
+    print("Missing values:", {k: v for k, v in audit["missing"].items() if v > 0})
+    print("\nSummary Stats:\n", audit["describe"])
+
+    clean_df = clean_orders(raw_df)
+    clean_df.to_csv("data/processed/orders_clean.csv", index=False)
+
+    feat_df = build_features(clean_df)
+    feat_df.to_csv("data/processed/orders_features.csv", index=False)
+
+    print(f"\nSaved data/processed/orders_clean.csv {clean_df.shape}")
+    print(f"Saved data/processed/orders_features.csv {feat_df.shape}")

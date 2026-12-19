@@ -1,6 +1,7 @@
 import re
+from src.rag import retrieve
 
-MIN_SCORE = 0.35  # Tune based on your 12 in-scope vs 3 out-of-scope scores
+MIN_SCORE = 0.35
 
 def build_prompt(query: str, chunks: list[dict], history: str = "") -> str:
     ctx_lines = [f"[{c['chunk_id']}] {c['text']}" for c in chunks]
@@ -29,12 +30,31 @@ User Query: {query}"""
 def mock_llm(prompt: str) -> str:
     if "INSUFFICIENT_CONTEXT" in prompt:
         return "No policy found for this question."
-    m = re.search(r"Context:\n(\[([A-Z0-9_]+)\]\s*(.+))", prompt)
+    m = re.search(r"Context:\n(\[([A-Z0-9_]+)\]\s*(.+))", prompt, flags=re.DOTALL)
     if not m:
         return "No policy found for this question."
-    tag, text = m.group(2), m.group(3).strip()
-    # Clean markdown header if present
-    lines = [ln.strip() for ln in text.splitlines() if not ln.startswith("#") and ln.strip()]
-    body = " ".join(lines) if lines else text
+    first_chunk = m.group(1).split("\n[P")[0]
+    tag = m.group(2)
+    lines = [ln.strip() for ln in first_chunk.splitlines() if ln.strip()]
+    body_lines = [ln for ln in lines[1:] if not ln.startswith("#")]
+    body = " ".join(body_lines) if body_lines else lines[0]
     words = body.split()[:65]
     return f"{' '.join(words)} [{tag}]"
+
+def answer_with_rag(query: str, k: int = 3, min_score: float = MIN_SCORE, history: str = "") -> dict:
+    hits = retrieve(query, k=k)
+    if not hits or hits[0]["score"] < min_score:
+        prompt = build_prompt(query, [], history=history)
+        return {
+            "query": query,
+            "top_score": hits[0]["score"] if hits else 0.0,
+            "retrieved_ids": [h["chunk_id"] for h in hits],
+            "answer": mock_llm(prompt),
+        }
+    prompt = build_prompt(query, hits, history=history)
+    return {
+        "query": query,
+        "top_score": hits[0]["score"],
+        "retrieved_ids": [h["chunk_id"] for h in hits],
+        "answer": mock_llm(prompt),
+    }
